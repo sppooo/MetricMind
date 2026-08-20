@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { responses } from "@/lib/mockResponses";
 import DashboardLayout from "@/components/layout/DashboardLayout";
 import ChatInput from "@/components/chat/ChatInput";
 import PromptCard from "@/components/chat/PromptCard";
@@ -29,33 +28,46 @@ export default function AskPage() {
 
   const [thinking, setThinking] = useState(false);
 
-  function send(text: string) {
+async function send(text: string) {
+  setMessages((prev) => [
+    ...prev,
+    {
+      role: "user",
+      content: text,
+    },
+  ]);
+
+  setThinking(true);
+
+  try {
+    const response = await fetch(
+      "http://127.0.0.1:8000/chat",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          message: text,
+        }),
+      }
+    );
+
+    const data = await response.json();
 
     setMessages((prev) => [
       ...prev,
       {
-        role: "user",
-        content: text,
+        role: "assistant",
+        content: data.answer,
       },
     ]);
-
-    setThinking(true);
-
-    setTimeout(() => {
-
-      setThinking(false);
-
-      setMessages((prev) => [
-        ...prev,
-        {
-          role: "assistant",
-          content: responses.margins.summary,
-        },
-      ]);
-
-    }, 1800);
-
+  } catch (error) {
+    console.error(error);
   }
+
+  setThinking(false);
+}
 
   return (
 
